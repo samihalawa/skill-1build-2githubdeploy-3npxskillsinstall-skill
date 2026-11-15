@@ -79,7 +79,7 @@ When the user provides, links, pastes, or invokes this skill together with one o
 - update `SKILL.md` and `agents/openai.yaml` when the trigger, description, or default behavior changes
 - validate the result
 - commit and push the authoritative branch
-- install each changed skill through the runtime branch in section 8; on Vercel-supported installations use the narrowest current scoped `npx skills@latest add` command, with `--all` only when the user explicitly wants every discovered skill and agent
+- install each changed skill through the runtime branch in section 8; on Vercel-supported installations use `npx skills@latest remove --global <skill-name> -y` followed by `npx skills@latest add <owner>/<repo> --global --all` (all agents; scope skills with `--skill <name> --agent '*'` only on multi-skill repositories)
 - prove source, GitHub, and installed-copy equality
 
 The user does **not** need to repeat phrases such as:
@@ -372,28 +372,32 @@ npx skills@latest --help
 
 Current Vercel `skills` supports GitHub shorthand, `--global`, `--agent`, `--skill`, `--all`, `--yes`, and `--full-depth`.
 
-Treat `--all` as a broad selector, not a non-interactive convenience flag. It
-is shorthand for all discovered skills and all agents. Never combine a scoped
-`--skill <name>` with `--all`: on a multi-skill repository, `--all` can override
-the scoped intent and install every discovered skill. For a selected skill, use
-an explicit agent plus `--yes`, for example:
+**Default reinstall for an owner skill: always through `npx skills`, for all
+agents.** Remove the old installation of that one skill, then add it globally
+for every agent (one canonical payload in `~/.agents/skills/<name>`, symlinked
+into each agent root):
 
 ```bash
-npx skills@latest add <owner>/<repo> --global --agent codex --skill <name> --yes --full-depth
-```
-
-When advertised agent roots resolve to the same physical directory and the
-selected manager supports that layout, one explicit agent install is
-sufficient; verify the shared realpath afterward. When roots are separate
-directories with per-skill links, explicitly select each intended agent using
-the current CLI's scoped selectors, then verify every link points to the one
-canonical payload and refresh manager registration without copying it again.
-
-For a standalone repo where the user wants it available broadly, use:
-
-```bash
+npx skills@latest remove --global <skill-name> -y
 npx skills@latest add <owner>/<repo> --global --all
 ```
+
+- `remove` without `--agent` cleans every agent link for that skill only. Never
+  run `npx skills remove --all`: it removes every installed skill.
+- `--all` on `add` is shorthand for `--skill '*' --agent '*' -y`. On a
+  single-skill repository that is exactly the wanted result. On a multi-skill
+  repository where only some skills are wanted, keep all agents but scope the
+  skills: `npx skills@latest add <owner>/<repo> --global --skill <name> --agent '*' -y --full-depth`.
+  Never combine a named `--skill` with `--all`.
+- Do not install with a single `--agent` (e.g. only `claude-code` or `codex`):
+  a scoped install can replace the shared per-agent symlink with an independent
+  copy and leave `~/.agents/skills/<name>` stale, creating two divergent copies.
+- Do not hand-copy (`rsync`/`cp`) files into installed roots as a substitute
+  for the installer. If an earlier step left a divergent copy, fix it with the
+  remove + add pair above.
+- After installing, verify: the installed payload equals the published source,
+  and `~/.claude/skills/<name>` and `~/.codex/skills/<name>` resolve to the same
+  `~/.agents/skills/<name>`.
 
 When several known skills were changed, reinstall each authoritative repository
 explicitly. Do not substitute a broad `update -g` that may rewrite unrelated
@@ -405,12 +409,7 @@ If the repo has multiple nested skills or the root `SKILL.md` might hide subdire
 npx skills@latest add <owner>/<repo> --global --all --full-depth
 ```
 
-For one agent only, target the agent explicitly:
-
-```bash
-npx skills@latest add <owner>/<repo> --global --agent codex --skill '*'
-npx skills@latest add <owner>/<repo> --global --agent claude-code --skill '*'
-```
+Install for a single agent only when the user explicitly asks for that one agent.
 
 Use full GitHub URLs only as a fallback if shorthand fails:
 
