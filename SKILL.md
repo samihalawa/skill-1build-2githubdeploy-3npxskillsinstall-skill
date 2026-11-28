@@ -467,11 +467,23 @@ It mirrors `~/.agents/skills` into the `sami-skills` plugin of the private marke
 Verify the common publication result on every runtime:
 
 - `gh repo view <owner>/<repo>` succeeds at the intended visibility
-- the GitHub default-branch SHA equals the final local SHA
+- read back the complete final changed skill payload from the authoritative
+  checkout after editing; include `SKILL.md`, `agents/openai.yaml`, and every
+  functional file, not only a diff or summary
+- resolve the remote default branch from `refs/remotes/origin/HEAD` (or the
+  provider's default-branch field), then prove its published SHA is the final
+  local commit SHA; do not treat a successful push to another branch as
+  publication of the default branch
 - remote payload hashes match the authoritative source, including linked files
 - the installed complete functional payload matches that published source, or
   any intentional runtime-specific difference is documented
 - no empty commit was created when validation produced no source change
+
+For a changed owner skill, close the lifecycle only after recording the
+validation result, exact repository URL, install operation, local commit SHA,
+remote default-branch SHA, and complete installed-tree comparison. If any item
+cannot be read back, report that exact remaining step instead of claiming the
+skill is published and installed.
 
 For Grok’s persisted-root contract, verify the exact target directory and
 frontmatter name, successful `validate-skill.sh` result, and complete-tree
