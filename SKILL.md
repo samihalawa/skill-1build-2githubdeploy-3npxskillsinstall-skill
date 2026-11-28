@@ -395,9 +395,13 @@ npx skills@latest add <owner>/<repo> --global --all
 - Do not hand-copy (`rsync`/`cp`) files into installed roots as a substitute
   for the installer. If an earlier step left a divergent copy, fix it with the
   remove + add pair above.
-- After installing, verify: the installed payload equals the published source,
-  and `~/.claude/skills/<name>` and `~/.codex/skills/<name>` resolve to the same
-  `~/.agents/skills/<name>`.
+- After installing, use `npx skills@latest list --global --agent <agent> --json`
+  to read the runtime's reported install path, then verify that payload equals
+  the published source. When the runtime exposes per-agent aliases, resolve
+  those paths and confirm they point to the same canonical payload. Some
+  current Codex installations consume `~/.agents/skills/<name>` directly and
+  do not create `~/.codex/skills/<name>`; trust the live installer/list output
+  and do not fabricate an alias the runtime does not use.
 
 When several known skills were changed, reinstall each authoritative repository
 explicitly. Do not substitute a broad `update -g` that may rewrite unrelated
