@@ -1,6 +1,6 @@
 ---
 name: skill-1build-2githubdeploy-3npxskillsinstall-skill
-description: Own every skill discovery, installation, creation, enhancement, publication and reinstall workflow. Inspect authoritative sources and relevant historical use, publish changed owner-authored skills, reuse unchanged maintained third-party sources without republishing them, and install through the current runtime contract with complete source/remote/install verification. Reconcile shared installations without losing unique content or creating competing copies.
+description: Own the lifecycle for skill discovery, install, edits, publication and global reinstall, plus personal agent definition changes. Inspect authoritative sources and relevant historical use, publish changed owner-authored skills, reuse unchanged maintained third-party sources without republishing them, and install through the current runtime contract with complete source/remote/install verification. Reconcile shared installations without losing unique content or creating competing copies.
 ---
 
 # Skill Build GitHub Deploy Npx Skills Install Skill
@@ -44,6 +44,39 @@ or read-only request does not become an installation or publication request.
   physical payload per compatible skill and the intended agent set. Check actual
   runtime roles, model availability, concurrency and supported tools separately
   from installation; upstream defaults do not prove those capabilities exist.
+
+### Automatic completion for edited skills and agents
+
+An authorized request to change a skill starts this lifecycle by default. The
+user does not have to name this workflow or repeat deployment instructions.
+Complete the phases authorized by the request and the owning project’s release
+policy in the same task, preserving repository visibility. Respect explicit
+review-only, draft-only, do-not-push, and do-not-install boundaries.
+
+- Collect the skills actually changed by the task. Resolve each source using
+  section 1, including when the first edit landed in the global installation
+  or through an alias. Port intended installed-only edits into their owning
+  checkout before publication, preserving unrelated drift for its own review.
+- Make the intended edits together, validate each changed skill, and publish
+  each owning repository once. Then reinstall only the changed set globally,
+  serializing writes to the shared installer. Verify each complete payload.
+  Apply any hosted marketplace update once after this batch.
+- If the runtime has a change-aware completion hook, let it raise one reminder
+  for unresolved changed skills at task close. Ignore ordinary saves,
+  unchanged files, unrelated repositories, plugin caches, and generated copies.
+  A hook supplies the completion reminder; the active agent decides scope,
+  validates content, and performs the authorized deployment.
+- Personal subagents use native definition files and their configured sync
+  workflow. For a Codex-authoritative roster, edit the primary TOML and the
+  platform settings only as needed, then verify the generated Claude Code and
+  Antigravity definitions and a fresh runtime catalog. An installed watcher
+  can run the sync after the edit settles. On a host with the personal
+  `sync-subagents` command, `sync-subagents --check` proves drift status
+  and `--apply` is the recovery route if the watcher is unavailable.
+- Keep privately configured personal agent definitions local unless an
+  established private distribution repository explicitly owns them. Keep
+  shared compatibility names generated from their primary role. Agent saves
+  use the native sync batch; they do not require a skill reinstall.
 
 ## Resolve The Runtime Before Installing
 
@@ -423,48 +456,47 @@ npx skills@latest add https://github.com/<owner>/<repo> --global --all
 
 Use `add`, not `install`. Do not use stale command memory. If local help disagrees with prior notes, prefer `npx skills@latest --help`.
 
-### 8b. Sync The Hosted Claude And ChatGPT Surfaces
+### 8b. Sync Hosted Surfaces Once Per Changed Batch
 
-`npx skills` writes only local agent roots (`~/.agents/skills`, `~/.claude/skills`, `~/.codex/skills`). claude.ai chat, Cowork and cloud sessions never read those folders, so a skill installed only with `npx skills` does not appear there.
+Local installation and hosted availability have separate verification. If the
+account uses a dedicated Git-backed hosted skills marketplace, update its
+existing package after the changed local batch is verified.
 
-After every install, update or removal on the Mac, run this inline. There is no script file for it; do not create one.
+1. Resolve the existing private marketplace and its current default branch.
+   Use a clean checkout or isolated worktree and preserve unrelated changes.
+2. Refresh only the changed skill directories from each verified published
+   payload. Keep existing hosted exclusions and normalize only fields the host
+   requires. Check the exact staged payload for private material and preserve
+   the marketplace's visibility. Never mirror the whole installed library or
+   publish installed-only drift as part of a scoped release.
+3. Bump the existing package version once when anything in the batch changed.
+   Update its existing manifest and marketplace version records in the same
+   commit. Publish the default branch and verify the exact commit and payload.
+4. A pushed marketplace package proves publication. Verify the provider's
+   installed plugin version before claiming the hosted runtime has picked it
+   up. Keep local duplicate plugin copies disabled when the same skills are
+   already loaded through the shared disk installation.
+5. For a hosted runtime that requires an archive upload, reuse the existing
+   package and the provider's supported update flow. Report the native
+   installed version separately. Do not claim a source push performed the
+   provider upload.
+
+For the existing Claude and Cowork Git-backed marketplace route, verify the
+marketplace's synced commit and installed package version in Customize >
+Plugins. Keep its local Claude Code duplicate disabled when the same skills
+are supplied by disk. For a ChatGPT web account using a plugin archive, build
+the existing package from the verified marketplace revision:
 
 ```bash
-M=~/git/PROJECTS_MCP_TOOLS/2026-MASTER-Marketplace-Plugins-Connectors-etc; P=$M/plugins/sami-skills
-git -C $M pull -q --rebase origin main
-rsync -aL --delete --delete-excluded --exclude .git --exclude .github --exclude node_modules --exclude '.env' --exclude '.env.*' --exclude .DS_Store --exclude __pycache__ --exclude '*.pyc' --exclude .venv --exclude /.system --exclude /synced --exclude /midscene-skills ~/.agents/skills/ $P/skills/
-python3 - $M <<'PY'
-import json,os,re,shutil,subprocess,sys
-M=sys.argv[1]; P=M+'/plugins/sami-skills'; S=P+'/skills'
-tok=re.compile(r'gh[po]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|sk-or-v1-[A-Za-z0-9]{30,}|ops_[A-Za-z0-9]{40,}')
-for n in os.listdir(S):
-    if os.path.isdir(S+'/'+n) and not os.path.isfile(S+'/'+n+'/SKILL.md'): shutil.rmtree(S+'/'+n)
-for d,_,fs in os.walk(S):
-    for n in fs:
-        f=os.path.join(d,n)
-        try: s=open(f,encoding='utf-8').read()
-        except Exception: continue
-        t=tok.sub('[retrieve from 1Password]',s)
-        if n=='SKILL.md' and os.path.dirname(d)==S:
-            m=re.match(r'---\n.*?\n---',t,re.S)
-            if m: t=re.sub(r'^(description:[ \t]*)(.*)$',lambda x:x.group(0) if re.fullmatch(r'[>|][-+]?[ \t]*',x.group(2)) else x.group(1)+x.group(2).replace('<','').replace('>',''),m.group(0),flags=re.M)+t[m.end():]
-        if t!=s: open(f,'w',encoding='utf-8').write(t)
-if not subprocess.run(['git','-C',M,'status','--porcelain','--','plugins/sami-skills/skills'],capture_output=True,text=True).stdout: sys.exit('sami-skills: no changes')
-a,b,c=map(int,json.load(open(P+'/plugin.json'))['version'].split('.')); v=f'{a}.{b}.{c+1}'
-for f in (P+'/plugin.json',P+'/.claude-plugin/plugin.json',M+'/.claude-plugin/marketplace.json',M+'/.agents/plugins/marketplace.json'):
-    j=json.load(open(f))
-    for e in ([x for x in j['plugins'] if x['name']=='sami-skills'] if 'plugins' in j else [j]): e['version']=v
-    open(f,'w').write(json.dumps(j,indent=2,ensure_ascii=False)+'\n')
-print('sami-skills',v)
-PY
-[ $? = 0 ] && git -C $M add plugins/sami-skills .claude-plugin/marketplace.json .agents/plugins/marketplace.json && git -C $M commit -qm "sami-skills: sync from ~/.agents/skills" && git -C $M push -q origin HEAD
+ARCHIVE_DIR="$(mktemp -d)"
+(cd "$MARKETPLACE/plugins" && zip -qr "$ARCHIVE_DIR/sami-skills.zip" sami-skills -x '*/.claude-plugin/*')
 ```
 
-It mirrors `~/.agents/skills` into the `sami-skills` plugin of the private marketplace repo (tokens replaced, `.env` files left out, angle brackets removed from inline descriptions because claude.ai rejects them), bumps the plugin version and pushes. The claude.ai account has that marketplace added with Sync automatically on and `sami-skills` installed, so the pushed version reaches claude.ai, Cowork and cloud sessions as `sami-skills:<skill-name>`. Verify with the synced commit shown under Customize > Plugins > Manage marketplaces.
-
-- Keep `"sami-skills@synced": false` in `~/.claude/settings.json`; Claude Code on the Mac already loads the same skills from disk.
-- Do not upload a single skill ZIP to claude.ai for a skill that is in `sami-skills`; that creates a second copy that never updates.
-- ChatGPT on the web has no GitHub sync on a personal plan. To refresh it, build the archive inline with `(cd $M/plugins && mkdir -p ../dist && rm -f ../dist/sami-skills.zip && zip -qr ../dist/sami-skills.zip sami-skills -x '*/.claude-plugin/*')` and upload it at chatgpt.com/plugins > Add > Upload plugin archive.
+Here `MARKETPLACE` is the verified checkout for the existing `sami-skills`
+package. Update that package through ChatGPT's Plugins > Add > Upload plugin
+archive route when the account offers it, or its current native update
+control. Verify the version shown in ChatGPT. These provider steps are
+additional to the local Vercel install.
 
 ### 9. Verify
 
