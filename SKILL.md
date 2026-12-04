@@ -406,7 +406,9 @@ npx skills@latest --help
 Current Vercel `skills` supports GitHub shorthand, `--global`, `--agent`, `--skill`, `--all`, `--yes`, and `--full-depth`.
 
 **Default reinstall for an owner skill: always through `npx skills`, for all
-agents.** Remove the old installation of that one skill, then add it globally
+agents.** Inventory local-only files in the exact skill directory and any distinct installed roots before removal. Preserve private sidecars such as `.env` in a mode-0700 local backup, leaving contents unprinted. Restore them to the same authorized locations and modes after installation, including after a failed installer attempt, then verify exact byte equality. Release and compare the tracked skill payload separately. Use the approved update procedure for any payload conflict and preserve the originals.
+
+For an existing, correctly registered GitHub install, use `npx skills@latest update --global <skill-name> -y` when its current help supports scoped updates. Verify the resulting source revision, enabled agents and payload. When registration or links need repair, remove only that old skill after preserving its sidecars, then add it globally
 for every agent (one canonical payload in `~/.agents/skills/<name>`, symlinked
 into each agent root):
 
