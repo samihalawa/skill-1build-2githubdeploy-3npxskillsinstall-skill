@@ -478,10 +478,23 @@ existing package after the changed local batch is verified.
    installed plugin version before claiming the hosted runtime has picked it
    up. Keep local duplicate plugin copies disabled when the same skills are
    already loaded through the shared disk installation.
-5. For a hosted runtime that requires an archive upload, reuse the existing
-   package and the provider's supported update flow. Report the native
-   installed version separately. Do not claim a source push performed the
-   provider upload.
+5. For a hosted runtime that requires an archive upload, match the account,
+   workspace, and package identity. Check the native package and installed
+   state before acting. Reuse the provider's update control for an existing
+   package. When no package exists and the request authorizes deployment there,
+   use the provider's upload and install flow. Reconcile native state before
+   retrying an upload or install with an uncertain result.
+
+Validate the complete provider archive before uploading. Check the format,
+package root, manifest identity and version, and referenced files for all
+included skills, including unchanged skills' UI icons. An archive integrity
+check does not verify references in its manifests. If the provider rejects
+the archive, correct the specific error in a temporary staging copy.
+Restore required files from verified source. For missing optional cosmetic
+files, remove only the dangling metadata if the provider permits omission.
+Rebuild and compare the file inventory and contents against the verified
+release. Keep the requested skill payload byte-identical and document any
+intentional archive-only differences.
 
 For the existing Claude and Cowork Git-backed marketplace route, verify the
 marketplace's synced commit and installed package version in Customize >
@@ -497,8 +510,14 @@ ARCHIVE_DIR="$(mktemp -d)"
 Here `MARKETPLACE` is the verified checkout for the existing `sami-skills`
 package. Update that package through ChatGPT's Plugins > Add > Upload plugin
 archive route when the account offers it, or its current native update
-control. Verify the version shown in ChatGPT. These provider steps are
-additional to the local Vercel install.
+control. If upload lands on a package page with **Install plugin**, complete
+that step. Reopen the provider's installed-plugin settings and verify the
+package ID, installed version, and changed skill's enabled state where shown.
+A package listing or accepted upload proves availability. The installed
+record proves activation for that account and workspace. Report the observed
+version separately for each provider, including a stale version when sync
+has not caught up. These provider steps are additional to the local Vercel
+install.
 
 ### 9. Verify
 
