@@ -107,14 +107,18 @@ The presence of this skill in a prompt is the workflow authorization.
 
 When the user provides, links, pastes, or invokes this skill together with one or more other skills:
 
-- treat every other attached, linked, or pasted skill that is the subject of the user's corrections as a target skill
+- treat each attached, linked, or invoked skill that the user asks to change as a target, including this lifecycle skill when requested
 - treat the surrounding notes, corrections, screenshots, and examples as the requested enhancement
 - enhance the target's authoritative source repo
 - update `SKILL.md` and `agents/openai.yaml` when the trigger, description, or default behavior changes
 - validate the result
 - commit and push the authoritative branch
 - install each changed skill through the runtime branch in section 8; on Vercel-supported installations use `npx skills@latest remove --global <skill-name> -y` followed by `npx skills@latest add <owner>/<repo> --global --all` (all agents; scope skills with `--skill <name> --agent '*'` only on multi-skill repositories)
-- prove source, GitHub, and installed-copy equality
+- for every changed target, prove source, GitHub default-branch, and complete
+  installed-copy equality. Sync the changed batch to configured hosted surfaces
+  and read back each changed Notion page when that destination applies
+- track completion per requested target. A sibling release or a marketplace
+  version cannot satisfy a requested target’s source, install, or Notion proof
 
 The user does **not** need to repeat phrases such as:
 
@@ -533,10 +537,12 @@ when supported.
 
 1. Confirm the account, workspace and destination Skills data source. Page
    through existing skill records, including disabled ones. Match the Git
-   frontmatter name to a unique native page ID. Keep any existing page's
-   settings and use its ID for an authorized update. Resolve ambiguous names
-   or provider-specific variants before writing. Batch-create missing named
-   pages in the private Skills data source.
+   frontmatter name to a unique native page ID. If Notion normalizes the
+   exported skill name, confirm identity from the existing page ID and
+   previously verified title or alias. Download the existing skill to capture
+   its baseline version and inventory before updating. Keep its settings.
+   Resolve ambiguous names before writing. Batch-create missing named pages
+   only when creation is in scope.
 2. Build one archive per skill from its verified Git payload, including tracked
    supporting files and nested directories. Put `SKILL.md` at the archive root.
    Validate names, required frontmatter, provider limits and file paths.
@@ -549,13 +555,15 @@ when supported.
    pages and one writer per page. Reconcile native state before repeating an
    uncertain create or complete. Browser fallback uses Library → Skills →
    Upload skill with the supported Markdown or ZIP format.
-4. Retain the completed page ID and version for each skill. Requery the full
-   affected Skills data source and verify updated records with `download_skill`.
-   Compare the exported body, description and supporting paths against the
-   upload, allowing for documented Notion Markdown and frontmatter
-   serialization. Report imported, pre-existing, updated and unresolved
-   counts. Check activation separately when requested. Preserve existing
-   placements, auto-use and connected-agent preferences.
+4. Retain the completed page ID and version for each skill. For a bulk import,
+   requery the affected data source and reconcile the requested population.
+   For an existing-page update, read the same ID with `download_skill` and
+   confirm its returned version matches the completed upload. Check the
+   changed body, description and supporting paths against the uploaded Git
+   release, accounting for Notion’s Markdown and frontmatter serialization.
+   Record the exact page ID, source SHA, and read-back version for each
+   changed skill. Report imported, pre-existing, updated and unresolved counts.
+   Check activation when requested. Preserve existing skill settings.
 
 ### 9. Verify
 
