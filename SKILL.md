@@ -60,7 +60,8 @@ review-only, draft-only, do-not-push, and do-not-install boundaries.
 - Make the intended edits together, validate each changed skill, and publish
   each owning repository once. Then reinstall only the changed set globally,
   serializing writes to the shared installer. Verify each complete payload.
-  Apply any hosted marketplace update once after this batch.
+  Apply any hosted marketplace update once after this batch, including Notion
+  Skills Library sync for accounts that use it (section 8c).
 - If the runtime has a change-aware completion hook, let it raise one reminder
   for unresolved changed skills at task close. Ignore ordinary saves,
   unchanged files, unrelated repositories, plugin caches, and generated copies.
@@ -518,6 +519,43 @@ record proves activation for that account and workspace. Report the observed
 version separately for each provider, including a stale version when sync
 has not caught up. These provider steps are additional to the local Vercel
 install.
+
+### 8c. Sync the Notion Skills Library
+
+Sync the verified Git release to the configured private Notion workspace once
+per changed batch. Use the complete requested source set for an initial bulk
+import and use only changed skills on subsequent releases. The
+[Skills Library](https://app.notion.com/library/skills) aggregates the
+workspace's skill records. Use the Notion connector or the
+[Agent Skills API](https://developers.notion.com/guides/agent-skills/overview)
+for imports. The Vercel CLI installs locally and can read Notion as a source
+when supported.
+
+1. Confirm the account, workspace and destination Skills data source. Page
+   through existing skill records, including disabled ones. Match the Git
+   frontmatter name to a unique native page ID. Keep any existing page's
+   settings and use its ID for an authorized update. Resolve ambiguous names
+   or provider-specific variants before writing. Batch-create missing named
+   pages in the private Skills data source.
+2. Build one archive per skill from its verified Git payload, including tracked
+   supporting files and nested directories. Put `SKILL.md` at the archive root.
+   Validate names, required frontmatter, provider limits and file paths.
+   If a legacy name requires normalization, record its mapping and make the
+   change only in the upload copy. Keep local-only sidecars out of the archive.
+3. For each page, call Notion's `upload_skill` prepare operation with the
+   compressed tar.gz byte size and base64 big-endian CRC32 of those same bytes.
+   PUT the bytes to the returned URL using all returned headers, then complete
+   using that page ID and upload token. Use bounded concurrency for distinct
+   pages and one writer per page. Reconcile native state before repeating an
+   uncertain create or complete. Browser fallback uses Library → Skills →
+   Upload skill with the supported Markdown or ZIP format.
+4. Retain the completed page ID and version for each skill. Requery the full
+   affected Skills data source and verify updated records with `download_skill`.
+   Compare the exported body, description and supporting paths against the
+   upload, allowing for documented Notion Markdown and frontmatter
+   serialization. Report imported, pre-existing, updated and unresolved
+   counts. Check activation separately when requested. Preserve existing
+   placements, auto-use and connected-agent preferences.
 
 ### 9. Verify
 
